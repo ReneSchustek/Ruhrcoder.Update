@@ -5,7 +5,7 @@ using Ruhrcoder.Update.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Ruhrcoder.Update.Tests.Fakes;
+namespace Ruhrcoder.Update.Tests.Integration.Fakes;
 
 /// <summary>
 /// Gemeinsamer Aufbau der Installer-Tests: eigener Ablageordner, eigenes Schlüsselpaar,
@@ -28,7 +28,7 @@ internal sealed class InstallerTestBench : IDisposable
 
     public InstallerTestBench()
     {
-        DownloadDirectory = Directory.CreateTempSubdirectory("Werkzeug.Tests-").FullName;
+        DownloadDirectory = Directory.CreateTempSubdirectory("Ruhrcoder.Update.Tests-").FullName;
         Verifier = new ReleaseSignatureVerifier(_signingKey.ExportSubjectPublicKeyInfoPem());
     }
 

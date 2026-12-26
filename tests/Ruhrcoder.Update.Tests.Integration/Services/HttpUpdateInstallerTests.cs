@@ -1,10 +1,11 @@
 using System.Net;
 using System.Security.Cryptography;
+using Ruhrcoder.Update.Tests.Integration.Fakes;
 using Ruhrcoder.Update.Models;
 using Ruhrcoder.Update.Services;
 using Ruhrcoder.Update.Tests.Fakes;
 
-namespace Ruhrcoder.Update.Tests.Services;
+namespace Ruhrcoder.Update.Tests.Integration.Services;
 
 /// <summary>
 /// Der Installer lädt das Setup nur mit veröffentlichter Prüfsumme und Signatur, behält es nur,

@@ -51,12 +51,17 @@ Resolve `IUpdateInstaller` once per update and use the same instance for downloa
 
 If your application learns about new versions from its own server, register `AddRuhrcoderUpdateInstaller` instead and add the server to `AdditionalDownloadHosts`.
 
+A check on startup uses `CheckForUpdateAsync`, which is throttled (`CheckIntervalHours`). A check the user asks for uses `CheckNowAsync`. Failed checks are not retried; the next one tries again.
+
 ## Development
 
 ```sh
 dotnet test Ruhrcoder.Update.slnx
 dotnet pack src/Ruhrcoder.Update -c Release
+dotnet run --project benchmarks/Ruhrcoder.Update.Benchmarks -c Release -- --filter *
 ```
+
+Tests that touch the file system live in `tests/Ruhrcoder.Update.Tests.Integration`. Line coverage is above 95 %; what remains uncovered needs a locked file, a real process start or a cancellation at an exact moment.
 
 ## Known limitations
 

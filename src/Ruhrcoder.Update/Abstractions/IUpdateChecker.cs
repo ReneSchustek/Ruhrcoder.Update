@@ -9,20 +9,20 @@ namespace Ruhrcoder.Update.Abstractions;
 /// </summary>
 public interface IUpdateChecker
 {
-    /// <summary>Führt die Prüfung aus (inklusive Throttle-Logik) und liefert das Ergebnis.</summary>
+    /// <summary>
+    /// Die Prüfung beim Programmstart: Innerhalb des Intervalls geht nichts über das Netz, damit
+    /// häufige Starts die GitHub-API nicht belasten. Wiederholt wird bei Fehlern nicht; der nächste
+    /// Start prüft erneut.
+    /// </summary>
     /// <param name="cancellationToken">Abbruch-Token; wird kooperativ beachtet.</param>
     /// <returns>Das Prüfergebnis, niemals <see langword="null"/>.</returns>
     Task<UpdateCheckResult> CheckForUpdateAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Führt die Prüfung aus und übergeht dabei auf Wunsch die Drossel.
+    /// Die vom Nutzer ausgelöste Prüfung ohne Drossel: Wer den Knopf drückt, erwartet eine echte
+    /// Abfrage und keine Auskunft von gestern.
     /// </summary>
-    /// <param name="force">
-    /// <see langword="true"/> für eine vom Nutzer ausgelöste Prüfung. Die Drossel schützt die
-    /// GitHub-API vor häufigen Programmstarts. Wer den Knopf drückt, erwartet dagegen eine
-    /// echte Abfrage und keine stille Auskunft von gestern.
-    /// </param>
     /// <param name="cancellationToken">Abbruch-Token; wird kooperativ beachtet.</param>
     /// <returns>Das Prüfergebnis, niemals <see langword="null"/>.</returns>
-    Task<UpdateCheckResult> CheckForUpdateAsync(bool force, CancellationToken cancellationToken);
+    Task<UpdateCheckResult> CheckNowAsync(CancellationToken cancellationToken);
 }

@@ -94,7 +94,7 @@ public sealed class GitHubUpdateCheckerSecurityTests : IDisposable
         FakeUpdateCheckJournal journal = new(Now.AddHours(-1));
         GitHubUpdateChecker checker = CreateChecker(Release(OwnReleasePage, AssetBase + "Werkzeug-1.0.0-setup.exe"), journal);
 
-        UpdateCheckResult result = await checker.CheckForUpdateAsync(force: true, TestContext.Current.CancellationToken);
+        UpdateCheckResult result = await checker.CheckNowAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateCheckStatus.UpdateAvailable, result.Status);
         Assert.Equal(1, journal.WriteCount);

@@ -18,6 +18,8 @@
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <InternalsVisibleTo Include="Ruhrcoder.Update.Tests" />
+    <InternalsVisibleTo Include="Ruhrcoder.Update.Tests.Integration" />
+    <InternalsVisibleTo Include="Ruhrcoder.Update.Benchmarks" />
   </ItemGroup>
 
 </Project>

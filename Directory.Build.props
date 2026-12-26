@@ -26,7 +26,7 @@
     Test-Projekte: nur die eine ausdrücklich erlaubte Ausnahme. CA1707 verbietet Unterstriche
     in Bezeichnern, und die Testnamen trennen damit Gegenstand, Lage und Erwartung.
   -->
-  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+  <PropertyGroup Condition="$(MSBuildProjectName.Contains('.Tests'))">
     <NoWarn>$(NoWarn);CA1707</NoWarn>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <IsPackable>false</IsPackable>
@@ -44,6 +44,11 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
+  <!-- Aufgelöste Paketstände festhalten, damit zwei Rechner dasselbe bauen. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
   <!-- Reproduzierbare Builds: gleiche Quelle, gleiche Binärdatei. -->
   <PropertyGroup>
     <Deterministic>true</Deterministic>
@@ -55,7 +60,7 @@
     Produktivprojekten. Test-Projekte bleiben außen vor, weil Stil-Regeln dort Beiwerk
     erzwängen (Doku, Dateiköpfe, öffentliche Sichtbarkeit), das Tests nicht brauchen.
   -->
-  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+  <ItemGroup Condition="!$(MSBuildProjectName.Contains('.Tests'))">
     <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" Link="stylecop.json" />
