@@ -12,7 +12,7 @@ namespace Ruhrcoder.Update.DependencyInjection;
 /// <summary>Meldet die Aktualisierung bei der Dependency Injection an.</summary>
 public static class UpdateServiceCollectionExtensions
 {
-    private const string DownloadClientName = "Ruhrcoder.Update.Download";
+    internal const string DownloadClientName = "Ruhrcoder.Update.Download";
 
     /// <summary>Prüfen über GitHub-Releases, Laden, Prüfen und Installieren.</summary>
     /// <param name="services">Die Dienstsammlung.</param>
@@ -56,6 +56,23 @@ public static class UpdateServiceCollectionExtensions
             sp.GetRequiredService<IOptions<UpdateOptions>>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<HttpUpdateInstaller>>()));
+        return services;
+    }
+
+    /// <summary>
+    /// Updates aus ZIP-Paketen für Programme ohne Setup. Zusätzlich zu
+    /// <see cref="AddRuhrcoderUpdate"/> aufrufen; <see cref="UpdateOptions.IsSetupAsset"/> muss das ZIP erkennen.
+    /// </summary>
+    /// <param name="services">Die Dienstsammlung.</param>
+    /// <returns>Dieselbe Dienstsammlung.</returns>
+    public static IServiceCollection AddRuhrcoderZipUpdate(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        _ = services.AddOptions<UpdateOptions>()
+            .Validate(o => !string.IsNullOrWhiteSpace(o.ExecutableName), "ExecutableName fehlt.");
+        _ = services.AddTransient(ZipUpdateServices.CreateInstaller);
+        _ = services.AddTransient(ZipUpdateServices.CreateApplier);
         return services;
     }
 

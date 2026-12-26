@@ -23,6 +23,22 @@ internal sealed partial class PackageVerifier(
         return (status, actual ?? string.Empty);
     }
 
+    // Erst nach der Signatur aufrufen: Dann ist die Versionsangabe im Paket echt, denn sie gehört zum
+    // signierten Inhalt. Die Angabe des Release allein ist es nicht.
+    public bool CarriesAnnouncedVersion(UpdateAsset asset, string targetPath)
+    {
+        string? packaged = readProductVersion(targetPath);
+        if (asset.Version is { } announced
+            && SemanticVersion.TryParse(packaged?.Trim(), out SemanticVersion carried)
+            && carried == announced)
+        {
+            return true;
+        }
+
+        LogVersionMismatch(logger, asset.FileName, asset.Version?.ToString() ?? string.Empty, packaged ?? string.Empty);
+        return false;
+    }
+
     [LoggerMessage(EventId = 723, Level = LogLevel.Error, Message = "Prüfsumme von {FileName} weicht ab (erwartet {Expected}, berechnet {Actual}) — Datei verworfen.")]
     private static partial void LogChecksumMismatch(ILogger logger, string fileName, string expected, string actual);
 
@@ -49,23 +65,7 @@ internal sealed partial class PackageVerifier(
             return UpdateDownloadStatus.SignatureInvalid;
         }
 
-        // Nach der Signatur: Erst jetzt ist die Versionsangabe im Paket echt, denn sie gehört zum
-        // signierten Inhalt. Die Angabe des Release allein ist es nicht.
-        return CarriesAnnouncedVersion(asset, targetPath) ? UpdateDownloadStatus.Verified : UpdateDownloadStatus.VersionMismatch;
-    }
-
-    private bool CarriesAnnouncedVersion(UpdateAsset asset, string targetPath)
-    {
-        string? packaged = readProductVersion(targetPath);
-        if (asset.Version is { } announced
-            && SemanticVersion.TryParse(packaged?.Trim(), out SemanticVersion carried)
-            && carried == announced)
-        {
-            return true;
-        }
-
-        LogVersionMismatch(logger, asset.FileName, asset.Version?.ToString() ?? string.Empty, packaged ?? string.Empty);
-        return false;
+        return UpdateDownloadStatus.Verified;
     }
 
     private async Task<string?> TryHashAsync(string path, CancellationToken cancellationToken)

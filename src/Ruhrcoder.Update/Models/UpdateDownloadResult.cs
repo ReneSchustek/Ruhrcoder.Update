@@ -39,6 +39,9 @@ public enum UpdateDownloadStatus
     /// ein älteres, echtes Paket unter einer neueren Versionsangabe aus; die Datei wird verworfen.
     /// </summary>
     VersionMismatch = 7,
+
+    /// <summary>Das ZIP ist beschädigt, zu groß oder will außerhalb seines Ordners schreiben.</summary>
+    PackageInvalid = 8,
 }
 
 /// <summary>

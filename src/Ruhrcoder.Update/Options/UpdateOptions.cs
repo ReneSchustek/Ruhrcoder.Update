@@ -40,6 +40,12 @@ public sealed class UpdateOptions
     /// <summary>Schalter für das Setup, etwa <c>/SILENT</c>.</summary>
     public string InstallerArguments { get; set; } = string.Empty;
 
+    /// <summary>Nur für ZIP-Pakete: Dateiname des Programms im Paket, etwa <c>Werkzeug.exe</c>.</summary>
+    public string ExecutableName { get; set; } = string.Empty;
+
+    /// <summary>Nur für ZIP-Pakete: Dateien (relativ zum Programmordner), die ein Update nie überschreibt.</summary>
+    public IList<string> PreservedFiles { get; } = [];
+
     /// <summary>Weitere Hosts neben denen von GitHub, etwa ein eigener Lizenzserver.</summary>
     public IList<string> AdditionalDownloadHosts { get; } = [];
 
