@@ -1,0 +1,18 @@
+# Erzwingt CRLF im Worktree für alle Text-Dateien, konsistent zur .editorconfig
+# (end_of_line = crlf). Verhindert ENDOFLINE-Befunde in dotnet format, die durch
+# externe Tools oder unterschiedliche Editor-Standards entstehen können.
+*               text=auto eol=crlf
+
+# Bekannte Binärdateien
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.ttf           binary
+*.woff2         binary
+*.pdf           binary
+*.zip           binary
+*.dll           binary
+*.exe           binary
+*.pdb           binary

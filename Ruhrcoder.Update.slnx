@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Ruhrcoder.Update/Ruhrcoder.Update.csproj" />
+  <Project Path="tests/Ruhrcoder.Update.Tests/Ruhrcoder.Update.Tests.csproj" />
+</Solution>
