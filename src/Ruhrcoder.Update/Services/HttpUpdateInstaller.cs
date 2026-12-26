@@ -23,11 +23,8 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
 {
     private const string InstallerExtension = ".exe";
 
-    private readonly string[] _additionalDownloadHosts;
-    private readonly DownloadFolder _folder;
-    private readonly PackageDownloader _downloader;
+    private readonly PackageFetcher _fetcher;
     private readonly PackageVerifier _verifier;
-    private readonly ReleaseSignatureVerifier _signature;
     private readonly Action<string> _launch;
     private readonly ILogger<HttpUpdateInstaller> _logger;
     private VerifiedInstaller? _verified;
@@ -49,7 +46,7 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
             new ReleaseSignatureVerifier(options.Value.PublicKeyPem),
             timeProvider,
             path => StartWithShell(path, options.Value.InstallerArguments),
-            ReadProductVersion,
+            VersionReader.ProductVersionOf,
             logger,
             options.Value.AdditionalDownloadHosts)
     {
@@ -75,11 +72,8 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
         ArgumentNullException.ThrowIfNull(readProductVersion);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _additionalDownloadHosts = [.. additionalDownloadHosts ?? []];
-        _folder = new DownloadFolder(downloadDirectory, logger);
-        _downloader = new PackageDownloader(httpClient, IsAllowedSource, limits, timeProvider, logger);
         _verifier = new PackageVerifier(signature, readProductVersion, logger);
-        _signature = signature;
+        _fetcher = PackageFetchers.Create(httpClient, downloadDirectory, limits, signature, _verifier, timeProvider, additionalDownloadHosts, logger);
         _launch = launch;
         _logger = logger;
     }
@@ -93,16 +87,21 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
         ArgumentNullException.ThrowIfNull(asset);
         _verified = null;
 
-        UpdateDownloadStatus? refusal = Refuse(asset);
-        if (refusal is not null)
+        FetchedPackage package = await _fetcher.FetchAsync(asset, InstallerExtension, progress, cancellationToken).ConfigureAwait(false);
+        if (package.Path is null)
         {
-            return UpdateDownloadResult.Failed(refusal.Value);
+            return UpdateDownloadResult.Failed(package.Status);
         }
 
-        string? targetPath = _folder.TryPrepare(asset.FileName);
-        return targetPath is null
-            ? UpdateDownloadResult.Failed(UpdateDownloadStatus.StorageFailed)
-            : await LoadAndVerifyAsync(asset, targetPath, progress, cancellationToken).ConfigureAwait(false);
+        if (!_verifier.CarriesAnnouncedVersion(asset, package.Path))
+        {
+            PackageFile.TryDelete(package.Path);
+            return UpdateDownloadResult.Failed(UpdateDownloadStatus.VersionMismatch);
+        }
+
+        _verified = new VerifiedInstaller(Path.GetFullPath(package.Path), package.Sha256);
+        LogVerified(_logger, asset.FileName);
+        return UpdateDownloadResult.Verified(package.Path);
     }
 
     /// <inheritdoc />
@@ -130,9 +129,6 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
         }
     }
 
-    // Das Setup trägt die Version, mit der es gebaut wurde, als Produktversion (Inno: AppVersion).
-    private static string? ReadProductVersion(string installerPath) => FileVersionInfo.GetVersionInfo(installerPath).ProductVersion;
-
     private static UpdateOptions Required(IOptions<UpdateOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -147,49 +143,17 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
     [LoggerMessage(EventId = 724, Level = LogLevel.Information, Message = "Update-Paket {FileName} geladen und Prüfsumme bestätigt.")]
     private static partial void LogVerified(ILogger logger, string fileName);
 
-    [LoggerMessage(EventId = 720, Level = LogLevel.Warning, Message = "Update-Paket {FileName} trägt keinen veröffentlichten Prüfwert — es wird nicht installiert.")]
-    private static partial void LogNoChecksum(ILogger logger, string fileName);
-
     [LoggerMessage(EventId = 725, Level = LogLevel.Information, Message = "Installationsprogramm gestartet: {Path}")]
     private static partial void LogInstallerStarted(ILogger logger, string path);
 
     [LoggerMessage(EventId = 726, Level = LogLevel.Warning, Message = "Installationsprogramm konnte nicht gestartet werden.")]
     private static partial void LogInstallerStartFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 727, Level = LogLevel.Warning, Message = "Update-Paket {FileName} von {Host} abgelehnt: nur Programme von den Release-Adressen werden geladen.")]
-    private static partial void LogRefused(ILogger logger, string fileName, string host);
-
-    [LoggerMessage(EventId = 731, Level = LogLevel.Warning, Message = "Update-Paket {FileName} wird nicht installiert: keine Signatur (Schlüssel in dieser Fassung vorhanden: {KeyPresent}).")]
-    private static partial void LogNoSignature(ILogger logger, string fileName, bool keyPresent);
-
     [LoggerMessage(EventId = 728, Level = LogLevel.Warning, Message = "Start abgelehnt: {Path} ist kein in diesem Lauf geprüftes Paket.")]
     private static partial void LogNotVerified(ILogger logger, string path);
 
     [LoggerMessage(EventId = 729, Level = LogLevel.Error, Message = "Start abgelehnt: {Path} hat sich seit der Prüfung verändert.")]
     private static partial void LogChangedSinceVerification(ILogger logger, string path);
-
-    private async Task<UpdateDownloadResult> LoadAndVerifyAsync(
-        UpdateAsset asset,
-        string targetPath,
-        IProgress<int>? progress,
-        CancellationToken cancellationToken)
-    {
-        UpdateDownloadStatus status = await _downloader.DownloadAsync(asset.DownloadUrl, targetPath, progress, cancellationToken).ConfigureAwait(false);
-        if (status != UpdateDownloadStatus.Verified)
-        {
-            return UpdateDownloadResult.Failed(status);
-        }
-
-        (status, string sha256) = await _verifier.VerifyAsync(asset, targetPath, cancellationToken).ConfigureAwait(false);
-        if (status != UpdateDownloadStatus.Verified)
-        {
-            return UpdateDownloadResult.Failed(status);
-        }
-
-        _verified = new VerifiedInstaller(Path.GetFullPath(targetPath), sha256);
-        LogVerified(_logger, asset.FileName);
-        return UpdateDownloadResult.Verified(targetPath);
-    }
 
     // Die Datei bleibt bis nach dem Start geöffnet und lässt nur Lesen zu. Zwischen der zweiten
     // Prüfung und dem Start kann sie im benutzerbeschreibbaren Ordner so niemand austauschen.
@@ -208,35 +172,6 @@ public sealed partial class HttpUpdateInstaller : IUpdateInstaller
         LogInstallerStarted(_logger, verified.Path);
         return true;
     }
-
-    // Ablehnung vor jedem Netzzugriff: ohne Prüfwert oder Signatur, mit fremder Adresse oder mit einem Namen,
-    // der kein Programm ist, wird gar nicht erst geladen.
-    private UpdateDownloadStatus? Refuse(UpdateAsset asset)
-    {
-        if (string.IsNullOrWhiteSpace(asset.ExpectedSha256))
-        {
-            LogNoChecksum(_logger, asset.FileName);
-            return UpdateDownloadStatus.NoChecksumPublished;
-        }
-
-        if (asset.Signature.IsEmpty || !_signature.IsConfigured)
-        {
-            LogNoSignature(_logger, asset.FileName, _signature.IsConfigured);
-            return UpdateDownloadStatus.NoSignaturePublished;
-        }
-
-        if (!IsAllowedSource(asset.DownloadUrl)
-            || !Path.GetFileName(asset.FileName).EndsWith(InstallerExtension, StringComparison.OrdinalIgnoreCase))
-        {
-            LogRefused(_logger, asset.FileName, asset.DownloadUrl.Host);
-            return UpdateDownloadStatus.DownloadFailed;
-        }
-
-        return null;
-    }
-
-    private bool IsAllowedSource(Uri address) =>
-        ReleaseAddressPolicy.IsTransferAddress(address, _additionalDownloadHosts);
 
     /// <summary>Das zuletzt geprüfte Paket: nur dieses darf gestartet werden.</summary>
     private sealed record VerifiedInstaller(string Path, string Sha256);

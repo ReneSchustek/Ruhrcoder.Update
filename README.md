@@ -53,6 +53,27 @@ If your application learns about new versions from its own server, register `Add
 
 A check on startup uses `CheckForUpdateAsync`, which is throttled (`CheckIntervalHours`). A check the user asks for uses `CheckNowAsync`. Failed checks are not retried; the next one tries again.
 
+## ZIP packages
+
+For applications without a setup, add `AddRuhrcoderZipUpdate()` and set `ExecutableName`; `IsSetupAsset` has to match the ZIP. Releases need `<name>.zip`, `.zip.sha256` and `.zip.sig`.
+
+```csharp
+// First thing on startup: is this process the helper that replaces the files?
+if (UpdateApplyArgs.TryParse(Environment.GetCommandLineArgs(), out UpdateApplyArgs apply))
+{
+    await applier.ApplyAsync(apply, cancellationToken);
+    return; // the helper has started the updated application
+}
+
+UpdateStageResult staged = await zipInstaller.StageAsync(result.Asset!, progress, cancellationToken);
+if (staged.Update is not null && await applier.StartAsync(staged.Update, AppContext.BaseDirectory, cancellationToken))
+{
+    // close the application so the helper can replace it
+}
+```
+
+`FindPendingAsync` returns an update staged earlier. Before anything is applied, every file of the staged folder is checked against what was recorded after verification. Files listed in `PreservedFiles` are never overwritten.
+
 ## Development
 
 ```sh
@@ -62,10 +83,6 @@ dotnet run --project benchmarks/Ruhrcoder.Update.Benchmarks -c Release -- --filt
 ```
 
 Tests that touch the file system live in `tests/Ruhrcoder.Update.Tests.Integration`. Line coverage is above 95 %; what remains uncovered needs a locked file, a real process start or a cancellation at an exact moment.
-
-## Known limitations
-
-Installs setup executables only. Replacing files from a ZIP package is not supported yet.
 
 ## License
 

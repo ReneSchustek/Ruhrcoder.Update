@@ -47,6 +47,23 @@ public sealed class UpdateRegistrationTests
     }
 
     [Fact]
+    public void AddRuhrcoderZipUpdate_WithExecutableName_ResolvesInstallerAndApplier()
+    {
+        ServiceCollection services = new();
+        _ = services.AddLogging()
+            .AddRuhrcoderUpdate(o =>
+            {
+                Fill(o);
+                o.ExecutableName = "Werkzeug.exe";
+            })
+            .AddRuhrcoderZipUpdate();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.NotNull(provider.GetRequiredService<IZipUpdateInstaller>());
+        Assert.NotNull(provider.GetRequiredService<IZipUpdateApplier>());
+    }
+
+    [Fact]
     public void ReadEmbeddedKey_WithoutResource_Throws()
     {
         _ = Assert.Throws<InvalidOperationException>(
