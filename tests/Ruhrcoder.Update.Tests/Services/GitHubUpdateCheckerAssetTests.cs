@@ -236,7 +236,7 @@ public sealed class GitHubUpdateCheckerAssetTests : IDisposable
             TimeProvider.System,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<GitHubUpdateChecker>.Instance);
 
-        UpdateCheckResult result = await checker.CheckForUpdateAsync(force: true, TestContext.Current.CancellationToken);
+        UpdateCheckResult result = await checker.CheckNowAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsInstallable);
         Assert.Equal(name, result.Asset?.FileName);

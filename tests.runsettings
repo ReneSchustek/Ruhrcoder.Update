@@ -23,6 +23,13 @@
 
   <DataCollectionRunSettings>
     <DataCollectors>
+      <!-- Erzeugter Code (LoggerMessage) ist nicht unserer und zählt nicht zur Abdeckung. -->
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <ExcludeByFile>**/*.g.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
       <!--
           Meldet einen Stillstand mit Namen, statt ihn nur abzubrechen: Bleibt fünf
           Minuten lang jede Rückmeldung aus, wird ein Speicherabbild gezogen und der Lauf

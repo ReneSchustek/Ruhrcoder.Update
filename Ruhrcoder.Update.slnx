@@ -1,4 +1,11 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Ruhrcoder.Update.Benchmarks/Ruhrcoder.Update.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Ruhrcoder.Update.Tests.Integration/Ruhrcoder.Update.Tests.Integration.csproj" />
+  </Folder>
   <Project Path="src/Ruhrcoder.Update/Ruhrcoder.Update.csproj" />
   <Project Path="tests/Ruhrcoder.Update.Tests/Ruhrcoder.Update.Tests.csproj" />
 </Solution>

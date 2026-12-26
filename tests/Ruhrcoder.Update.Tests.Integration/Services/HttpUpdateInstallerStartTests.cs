@@ -1,11 +1,12 @@
 using System.ComponentModel;
 using System.Net;
+using Ruhrcoder.Update.Tests.Integration.Fakes;
 using Ruhrcoder.Update.Models;
 using Ruhrcoder.Update.Services;
 using Ruhrcoder.Update.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Ruhrcoder.Update.Tests.Services;
+namespace Ruhrcoder.Update.Tests.Integration.Services;
 
 /// <summary>
 /// Gestartet wird nur das Paket, das derselbe Installer gerade geprüft hat, und nur, solange es

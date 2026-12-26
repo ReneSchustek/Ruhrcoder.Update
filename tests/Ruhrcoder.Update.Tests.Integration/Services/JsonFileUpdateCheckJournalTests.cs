@@ -1,7 +1,7 @@
 using Ruhrcoder.Update.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Ruhrcoder.Update.Tests.Services;
+namespace Ruhrcoder.Update.Tests.Integration.Services;
 
 /// <summary>
 /// <see cref="JsonFileUpdateCheckJournal"/> schreibt den Zeitpunkt der letzten Update-Prüfung in eine
@@ -11,7 +11,7 @@ namespace Ruhrcoder.Update.Tests.Services;
 /// </summary>
 public sealed class JsonFileUpdateCheckJournalTests : IDisposable
 {
-    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("Werkzeug.Tests-");
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("Ruhrcoder.Update.Tests-");
 
     private string FilePath => Path.Combine(_directory.FullName, "update-check.json");
 

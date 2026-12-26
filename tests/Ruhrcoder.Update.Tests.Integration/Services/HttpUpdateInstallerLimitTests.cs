@@ -1,9 +1,10 @@
 using System.Net;
+using Ruhrcoder.Update.Tests.Integration.Fakes;
 using Ruhrcoder.Update.Models;
 using Ruhrcoder.Update.Services;
 using Ruhrcoder.Update.Tests.Fakes;
 
-namespace Ruhrcoder.Update.Tests.Services;
+namespace Ruhrcoder.Update.Tests.Integration.Services;
 
 /// <summary>
 /// Der Download folgt nur den Release-Adressen, bricht über der Höchstgröße und bei einer
