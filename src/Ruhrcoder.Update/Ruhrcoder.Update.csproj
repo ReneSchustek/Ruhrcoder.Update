@@ -6,6 +6,9 @@
     <PackageId>Ruhrcoder.Update</PackageId>
     <Description>Signierte Updates für .NET-Desktopprogramme: prüfen, laden, Signatur und Version kontrollieren, Setup starten.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ReneSchustek/Ruhrcoder.Update</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/ReneSchustek/Ruhrcoder.Update</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
